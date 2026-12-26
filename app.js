@@ -2,12 +2,11 @@
 import {
   auth,
   googleProvider,
-  signInWithRedirect,
+  signInWithPopup,
   onAuthStateChanged,
   signOut
 } from "./firebase.js";
 
-// 画面表示用の領域を作成
 const main = document.querySelector("main");
 
 const loginArea = document.createElement("section");
@@ -64,22 +63,32 @@ loginArea.append(
 
 main.appendChild(loginArea);
 
-// Googleログイン
 loginButton.addEventListener("click", async () => {
   loginButton.disabled = true;
-  statusText.textContent = "Googleログイン画面へ移動します。";
+  statusText.textContent = "Googleログインを実行しています。";
 
   try {
-    await signInWithRedirect(auth, googleProvider);
-  } catch (error) {
-    console.error(error);
+    const result = await signInWithPopup(auth, googleProvider);
+
     statusText.textContent =
-      "ログインできませんでした。時間をおいて再度お試しください。";
+      `ログイン中：${result.user.displayName || result.user.email}`;
+
+    noticeText.textContent =
+      "現在、メンバーの利用承認を準備しています。チーム情報はまだ利用できません。";
+
+  } catch (error) {
+    console.error("Googleログインエラー:", error);
+
+    statusText.textContent =
+      "ログインできませんでした。";
+
+    noticeText.textContent =
+      `エラーコード：${error.code || "不明"}`;
+
     loginButton.disabled = false;
   }
 });
 
-// ログアウト
 logoutButton.addEventListener("click", async () => {
   try {
     await signOut(auth);
@@ -89,7 +98,6 @@ logoutButton.addEventListener("click", async () => {
   }
 });
 
-// ログイン状態の確認
 onAuthStateChanged(auth, (user) => {
   if (user) {
     statusText.textContent =
@@ -99,7 +107,8 @@ onAuthStateChanged(auth, (user) => {
     logoutButton.style.display = "inline-block";
 
     noticeText.textContent =
-      "現在、メンバーの利用承認を準備しています。承認とアクセス制限の設定が完了するまでは、チーム情報は利用できません。";
+      "現在、メンバーの利用承認を準備しています。チーム情報はまだ利用できません。";
+
   } else {
     statusText.textContent = "ログインしていません。";
 
