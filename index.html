@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#14532d">
   <title>箕谷SC 交流チーム管理</title>
+
   <style>
     * {
       box-sizing: border-box;
@@ -61,8 +62,18 @@
       font-size: 12px;
       padding: 24px 12px;
     }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
   </style>
 </head>
+
 <body>
   <header>
     <h1>⚽ 箕谷SC 交流チーム管理</h1>
@@ -81,5 +92,7 @@
   <footer>
     箕谷SC 交流チーム管理
   </footer>
+
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
