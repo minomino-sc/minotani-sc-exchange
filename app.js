@@ -2,10 +2,16 @@
 import {
   auth,
   googleProvider,
+  db,
   signInWithPopup,
   onAuthStateChanged,
   signOut
 } from "./firebase.js";
+
+import {
+  doc,
+  getDoc
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const main = document.querySelector("main");
 
@@ -54,13 +60,7 @@ noticeText.style.cssText = `
   line-height: 1.7;
 `;
 
-loginArea.append(
-  statusText,
-  loginButton,
-  logoutButton,
-  noticeText
-);
-
+loginArea.append(statusText, loginButton, logoutButton, noticeText);
 main.appendChild(loginArea);
 
 loginButton.addEventListener("click", async () => {
@@ -68,23 +68,11 @@ loginButton.addEventListener("click", async () => {
   statusText.textContent = "Googleログインを実行しています。";
 
   try {
-    const result = await signInWithPopup(auth, googleProvider);
-
-    statusText.textContent =
-      `ログイン中：${result.user.displayName || result.user.email}`;
-
-    noticeText.textContent =
-      "現在、メンバーの利用承認を準備しています。チーム情報はまだ利用できません。";
-
+    await signInWithPopup(auth, googleProvider);
   } catch (error) {
     console.error("Googleログインエラー:", error);
-
-    statusText.textContent =
-      "ログインできませんでした。";
-
-    noticeText.textContent =
-      `エラーコード：${error.code || "不明"}`;
-
+    statusText.textContent = "ログインできませんでした。";
+    noticeText.textContent = `エラーコード：${error.code || "不明"}`;
     loginButton.disabled = false;
   }
 });
@@ -98,25 +86,47 @@ logoutButton.addEventListener("click", async () => {
   }
 });
 
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    statusText.textContent =
-      `ログイン中：${user.displayName || user.email}`;
-
-    loginButton.style.display = "none";
-    logoutButton.style.display = "inline-block";
-
-    noticeText.textContent =
-      "現在、メンバーの利用承認を準備しています。チーム情報はまだ利用できません。";
-
-  } else {
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
     statusText.textContent = "ログインしていません。";
-
     loginButton.style.display = "inline-block";
     loginButton.disabled = false;
     logoutButton.style.display = "none";
+    noticeText.textContent = "箕谷SCの関係者専用システムです。";
+    return;
+  }
 
+  loginButton.style.display = "none";
+  logoutButton.style.display = "inline-block";
+  statusText.textContent = "メンバー承認を確認しています。";
+  noticeText.textContent = "";
+
+  try {
+    const memberRef = doc(db, "exchange_members", user.uid);
+    const memberSnap = await getDoc(memberRef);
+
+    if (!memberSnap.exists() ||
+        memberSnap.data().status !== "approved") {
+      statusText.textContent = "利用承認待ちです。";
+      noticeText.textContent =
+        "管理者による利用承認が必要です。";
+      return;
+    }
+
+    if (memberSnap.data().role === "admin") {
+      statusText.textContent = "管理者として承認されています。";
+      noticeText.textContent =
+        "ログインと管理者の確認が完了しました。";
+    } else {
+      statusText.textContent = "メンバーとして承認されています。";
+      noticeText.textContent =
+        "ログインとメンバーの確認が完了しました。";
+    }
+
+  } catch (error) {
+    console.error("メンバー確認エラー:", error);
+    statusText.textContent = "承認状態を確認できませんでした。";
     noticeText.textContent =
-      "箕谷SCの関係者専用システムです。";
+      `エラーコード：${error.code || "不明"}`;
   }
 });
