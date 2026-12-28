@@ -1270,24 +1270,27 @@ async function showTeamDetail(teamId) {
         }
 
         // LINE
+        const lineId = String(team.lineId || "").trim();
         const lineUrl = safeWebUrl(team.lineUrl);
 
+        // LINEを開く
         if (lineUrl) {
           addContactLink(links, "LINEを開く", lineUrl);
         }
 
-        if (team.lineId) {
+        // LINE IDをコピー
+        if (lineId) {
           const copyLine = button(
             "LINE IDをコピー",
             "gray",
             async () => {
               try {
-                await navigator.clipboard.writeText(team.lineId);
+                await navigator.clipboard.writeText(lineId);
                 alert("LINE IDをコピーしました。");
               } catch {
                 window.prompt(
                   "LINE IDをコピーしてください。",
-                  team.lineId
+                  lineId
                 );
               }
             }
@@ -1296,7 +1299,8 @@ async function showTeamDetail(teamId) {
           links.appendChild(copyLine);
         }
 
-        if (team.lineId && !lineUrl) {
+        // LINE URLがない場合の案内
+        if (lineId && !lineUrl) {
           addDetailLine(
             section,
             "LINEについて",
