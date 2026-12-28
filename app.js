@@ -51,6 +51,7 @@ const fields = [
   { name:"lineName", label:"LINE表示名", group:"連絡先" },
   { name:"lineId", label:"LINE ID", group:"連絡先" },
   { name:"lineUrl", label:"LINE連絡先URL", type:"url", group:"連絡先" },
+  { name:"contactMethods", label:"連絡可能な方法（資料記載）", group:"連絡先" },
   { name:"instagramAccount", label:"Instagramアカウント", group:"SNS・ホームページ" },
   { name:"instagramUrl", label:"Instagram URL", type:"url", group:"SNS・ホームページ" },
   { name:"website", label:"ホームページURL", type:"url", group:"SNS・ホームページ" },
@@ -285,10 +286,10 @@ function downloadCsv(filename, headers, rows) {
 
 function contactMethodLabels(team) {
   const methods = [];
-  if (team.lineUrl || team.lineId) methods.push("LINE");
+  if (team.lineUrl || team.lineId || String(team.contactMethods || "").includes("LINE")) methods.push("LINE");
   if (team.phone) methods.push("電話");
-  if (team.email) methods.push("メール");
-  if (team.instagramUrl || team.instagramAccount) methods.push("Instagram");
+  if (team.email || String(team.contactMethods || "").includes("メール")) methods.push("メール");
+  if (team.instagramUrl || team.instagramAccount || String(team.contactMethods || "").includes("Instagram")) methods.push("Instagram");
   return methods;
 }
 
@@ -306,7 +307,7 @@ function latestContactMap(logDocs) {
 function exportTeamsCsv(teams, latestDates) {
   const headers = [
     "チーム名","地区・活動地域","カテゴリー","代表者名","コーチ名","連絡担当者名",
-    "電話番号","メールアドレス","LINE表示名","LINE ID","LINE連絡先URL",
+    "電話番号","メールアドレス","LINE表示名","LINE ID","LINE連絡先URL","連絡可能な方法",
     "Instagramアカウント","Instagram URL","ホームページURL","備考","引き継ぎメモ",
     "最終連絡日","登録者","登録日時","最終更新者","最終更新日時"
   ];
@@ -314,7 +315,7 @@ function exportTeamsCsv(teams, latestDates) {
     const d = item.data();
     return [
       d.teamName,d.area,d.category,d.representativeName,d.coachName,d.contactName,
-      d.phone,d.email,d.lineName,d.lineId,d.lineUrl,d.instagramAccount,d.instagramUrl,
+      d.phone,d.email,d.lineName,d.lineId,d.lineUrl,d.contactMethods,d.instagramAccount,d.instagramUrl,
       d.website,d.notes,d.handoverNotes,latestDates.get(item.id) || "",
       d.createdBy,timestampText(d.createdAt),d.updatedBy,timestampText(d.updatedAt)
     ];
@@ -350,6 +351,558 @@ function showApprovalWait() {
   panel.appendChild(button("ログアウト", "gray", () => signOut(auth)));
 }
 
+
+// ========================================
+// PDF資料から交流チーム50件を一括登録（管理者専用）
+// ========================================
+const pdfTeamImportData = [
+  {
+    "area": "神戸東地区",
+    "teamName": "鶴甲SC",
+    "coachName": "佐藤コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸東地区",
+    "teamName": "王子FC",
+    "coachName": "甲田コーチ",
+    "contactMethods": "LINE、メール",
+    "email": "koda.tomohisa619@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸東地区",
+    "teamName": "西灘FC",
+    "coachName": "松浦コーチ",
+    "contactMethods": "メール",
+    "email": "nisinada8008@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸東地区",
+    "teamName": "本庄FC",
+    "coachName": "竹内コーチ",
+    "contactMethods": "メール",
+    "email": "honjofc1985@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸東地区",
+    "teamName": "なぎさFC",
+    "coachName": "藤田コーチ",
+    "contactMethods": "メール",
+    "email": "magsfut222@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸東地区",
+    "teamName": "神戸コスモFC",
+    "coachName": "村尾コーチ",
+    "contactMethods": "メール",
+    "email": "kdar02@yafoo.co.jp",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸東地区",
+    "teamName": "灘JFC",
+    "coachName": "窪コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸東地区",
+    "teamName": "東灘SSD",
+    "coachName": "森島コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸東地区",
+    "teamName": "FC成徳",
+    "coachName": "吉田コーチ",
+    "contactMethods": "LINE、メール",
+    "email": "damadama0815@gmail.com",
+    "lineId": "damadama392",
+    "notes": ""
+  },
+  {
+    "area": "神戸西地区",
+    "teamName": "学園FC",
+    "coachName": "原田コーチ",
+    "contactMethods": "LINE、メール",
+    "email": "haradastillbetter-oyl8@i.softbank.jp",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸西地区",
+    "teamName": "西神中央FC",
+    "coachName": "真部コーチ",
+    "contactMethods": "メール",
+    "email": "g1b.manabe@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸西地区",
+    "teamName": "マリノFC",
+    "coachName": "三浦コーチ",
+    "contactMethods": "メール",
+    "email": "masayoshimiura198206@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸西地区",
+    "teamName": "井吹台SC",
+    "coachName": "田代コーチ／中野コーチ",
+    "contactMethods": "LINE、メール",
+    "email": "kankichi.0131@ezweb.ne.jp",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸西地区",
+    "teamName": "FC玉津",
+    "coachName": "興津コーチ",
+    "contactMethods": "メール",
+    "email": "motto6@ezweb.ne.jp",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸西地区",
+    "teamName": "つつじが丘FS",
+    "coachName": "下吉コーチ",
+    "contactMethods": "メール",
+    "email": "shimo_yoshi@zeus.eonet.ne.jp",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸西地区",
+    "teamName": "新多聞SC",
+    "coachName": "",
+    "contactMethods": "",
+    "email": "",
+    "lineId": "",
+    "notes": "田中コーチ経由で連絡"
+  },
+  {
+    "area": "神戸西地区",
+    "teamName": "有瀬SC",
+    "coachName": "",
+    "contactMethods": "",
+    "email": "",
+    "lineId": "",
+    "notes": "松岡コーチ経由で連絡"
+  },
+  {
+    "area": "神戸西地区",
+    "teamName": "東舞子SC",
+    "coachName": "夘野コーチ",
+    "contactMethods": "メール",
+    "email": "mizuhibi777@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸南地区",
+    "teamName": "多井畑FC",
+    "coachName": "藤本コーチ",
+    "contactMethods": "メール",
+    "email": "tour.dargent.23@gmail.com",
+    "lineId": "tour.dargent.23",
+    "notes": ""
+  },
+  {
+    "area": "神戸南地区",
+    "teamName": "西須磨SC",
+    "coachName": "藤原コーチ",
+    "contactMethods": "メール",
+    "email": "t.k.k.i.m@icloud.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸南地区",
+    "teamName": "SNSC",
+    "coachName": "加藤コーチ／北浦コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸南地区",
+    "teamName": "駒ヶ林FC",
+    "coachName": "松永コーチ",
+    "contactMethods": "メール",
+    "email": "komafc@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸南地区",
+    "teamName": "だいちSC",
+    "coachName": "稲田コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸南地区",
+    "teamName": "板宿SC",
+    "coachName": "魚家コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸南地区",
+    "teamName": "若草SSC",
+    "coachName": "三木コーチ",
+    "contactMethods": "メール",
+    "email": "ryo.ka.sa.ka.m@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸南地区",
+    "teamName": "神の谷FC",
+    "coachName": "山根コーチ",
+    "contactMethods": "メール",
+    "email": "m09034293571@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸南地区",
+    "teamName": "ヨーケンFC",
+    "coachName": "石川コーチ",
+    "contactMethods": "",
+    "email": "",
+    "lineId": "",
+    "notes": "1/18交換予定"
+  },
+  {
+    "area": "神戸北地区",
+    "teamName": "有野SC",
+    "coachName": "岩田コーチ",
+    "contactMethods": "メール",
+    "email": "keiji-iwata@i.softbank.jp",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸北地区",
+    "teamName": "鹿の子台FC",
+    "coachName": "大杉コーチ",
+    "contactMethods": "LINE、メール",
+    "email": "fqgdq@icloud.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸北地区",
+    "teamName": "木津SC",
+    "coachName": "寺尾コーチ",
+    "contactMethods": "LINE、メール",
+    "email": "teraonobuaki@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸北地区",
+    "teamName": "夢野の丘SC",
+    "coachName": "中田コーチ",
+    "contactMethods": "メール",
+    "email": "ko--u._.u--0830@softbank.ne.jp",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸北地区",
+    "teamName": "FCウイングス",
+    "coachName": "佐々木コーチ",
+    "contactMethods": "メール",
+    "email": "ssk10pixy@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸北地区",
+    "teamName": "アスコットFA",
+    "coachName": "作山コーチ／松田コーチ",
+    "contactMethods": "メール",
+    "email": "afa.kobe.junior@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "神戸",
+    "teamName": "エベイユFC",
+    "coachName": "松田コーチ／木村コーチ",
+    "contactMethods": "LINE、メール",
+    "email": "matsuda@direspo.co.jp",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "明石",
+    "teamName": "人丸FC",
+    "coachName": "岡本コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "明石",
+    "teamName": "明石少年FC",
+    "coachName": "山田コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "明石",
+    "teamName": "西明石セントラル",
+    "coachName": "山口コーチ",
+    "contactMethods": "メール",
+    "email": "pochi-kai-hana@ezweb.ne.jp",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "三木",
+    "teamName": "三樹平田SC",
+    "coachName": "",
+    "contactMethods": "",
+    "email": "",
+    "lineId": "",
+    "notes": "梶原コーチ経由で連絡"
+  },
+  {
+    "area": "三木",
+    "teamName": "M SERIO FC",
+    "coachName": "秋田コーチ",
+    "contactMethods": "",
+    "email": "s0-ma.kaede-papa14@docomo.ne.jp",
+    "lineId": "",
+    "notes": "名刺手渡し済み"
+  },
+  {
+    "area": "三田",
+    "teamName": "藍SC",
+    "coachName": "谷口コーチ",
+    "contactMethods": "メール",
+    "email": "akira112878@gmail.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "三田",
+    "teamName": "FCソレイユ",
+    "coachName": "",
+    "contactMethods": "",
+    "email": "",
+    "lineId": "",
+    "notes": "名刺手渡し済み"
+  },
+  {
+    "area": "三田",
+    "teamName": "FC THUNDERS",
+    "coachName": "",
+    "contactMethods": "",
+    "email": "",
+    "lineId": "",
+    "notes": "名刺手渡し済み"
+  },
+  {
+    "area": "伊丹",
+    "teamName": "伊丹少年SC",
+    "coachName": "野澤コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "加古川",
+    "teamName": "平岡北SC",
+    "coachName": "木村コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "加古川",
+    "teamName": "ひおかSC",
+    "coachName": "室瀬コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "姫路",
+    "teamName": "大津茂SC",
+    "coachName": "山﨑コーチ／岩鼻コーチ",
+    "contactMethods": "メール",
+    "email": "yamasaki@otsumosc.com",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "淡路島",
+    "teamName": "ダイナマイト W.F.C.Jr",
+    "coachName": "住村コーチ",
+    "contactMethods": "メール",
+    "email": "worldstone@seagreen.ocn.ne.jp",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "淡路島",
+    "teamName": "シエロFC",
+    "coachName": "和田コーチ",
+    "contactMethods": "LINE",
+    "email": "",
+    "lineId": "",
+    "notes": ""
+  },
+  {
+    "area": "淡路島",
+    "teamName": "FC SIROCCO",
+    "coachName": "",
+    "contactMethods": "",
+    "email": "",
+    "lineId": "",
+    "notes": "名刺手渡し済み"
+  },
+  {
+    "area": "淡路島",
+    "teamName": "東浦FC",
+    "coachName": "",
+    "contactMethods": "",
+    "email": "",
+    "lineId": "",
+    "notes": "名刺手渡し済み"
+  }
+];
+
+async function showPdfImportPage() {
+  if (!isAdmin) return;
+  const panel = makePanel("交流チーム一覧PDFの一括取り込み", "PDF資料に記載された50チームを確認し、未登録のチームだけを追加します。既存データは上書きしません。");
+  addTopActions(panel);
+  panel.appendChild(button("メインメニューに戻る", "gray", showMenuPage));
+  const info = el("p", "資料の掲載件数：" + pdfTeamImportData.length + "チーム");
+  info.className = "page-description";
+  panel.appendChild(info);
+
+  const preview = document.createElement("div");
+  preview.className = "team-table-wrap";
+  const table = document.createElement("table");
+  table.className = "team-table";
+  const head = document.createElement("tr");
+  ["地域","チーム","担当者","連絡方法","メールアドレス","備考"].forEach(v => head.appendChild(el("th", v)));
+  const thead = document.createElement("thead");
+  thead.appendChild(head);
+  const tbody = document.createElement("tbody");
+  pdfTeamImportData.forEach(item => {
+    const tr = document.createElement("tr");
+    [item.area,item.teamName,item.coachName,item.contactMethods,item.email,item.notes].forEach(v => {
+      const td = document.createElement("td");
+      td.textContent = v || "－";
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.append(thead,tbody);
+  preview.appendChild(table);
+  panel.appendChild(preview);
+
+  const mobile = document.createElement("div");
+  mobile.className = "team-mobile-list";
+  pdfTeamImportData.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "team-mobile-row";
+    row.appendChild(el("strong", item.teamName));
+    row.appendChild(el("p", [item.area,item.coachName,item.contactMethods,item.email,item.notes].filter(Boolean).join(" ／ ") || "連絡先情報なし"));
+    mobile.appendChild(row);
+  });
+  panel.appendChild(mobile);
+
+  const runButton = button("未登録チームを一括登録する", "green", async () => {
+    if (!confirm("PDFの50チームを確認し、まだ登録されていないチームだけを追加します。既存チームは変更しません。よろしいですか？")) return;
+    runButton.disabled = true;
+    runButton.textContent = "登録中...";
+    try {
+      const snapshot = await getDocs(collection(db, "exchange_teams"));
+      const existingNames = new Set(snapshot.docs.map(d => String(d.data().teamName || "").trim()));
+      const targets = pdfTeamImportData.filter(item => !existingNames.has(item.teamName));
+      let added = 0;
+      for (const item of targets) {
+        const data = {
+          teamName:item.teamName,
+          area:item.area,
+          coachName:item.coachName,
+          contactMethods:item.contactMethods,
+          email:item.email,
+          lineId:item.lineId,
+          notes:item.notes,
+          category:"",
+          representativeName:"",
+          contactName:"",
+          phone:"",
+          lineName:"",
+          lineUrl:"",
+          instagramAccount:"",
+          instagramUrl:"",
+          website:"",
+          handoverNotes:"",
+          createdAt:serverTimestamp(),
+          createdBy:currentUser.email || currentUser.displayName || "",
+          updatedAt:serverTimestamp(),
+          updatedBy:currentUser.email || currentUser.displayName || "",
+          importedFrom:"交流チーム一覧.pdf"
+        };
+        await addDoc(collection(db, "exchange_teams"), data);
+        added++;
+      }
+      alert(`一括登録が完了しました。\\n新規登録：${added}チーム\\n既存のためスキップ：${pdfTeamImportData.length - targets.length}チーム`);
+      await showTeamPage();
+    } catch (error) {
+      console.error(error);
+      alert("一括登録中にエラーが発生しました：" + (error.code || error.message || "不明なエラー") + "\\n途中まで登録されている場合があります。再実行すると登録済みチームはスキップされます。");
+      runButton.disabled = false;
+      runButton.textContent = "未登録チームを一括登録する";
+    }
+  });
+  runButton.style.marginTop = "16px";
+  panel.appendChild(runButton);
+  const warning = el("p", "※ LINE ID・メールアドレスなど、資料に記載がない情報は空欄です。連絡方法の○は「連絡可能な方法（資料記載）」として保存します。");
+  warning.className = "audit-info";
+  panel.appendChild(warning);
+}
+
 // ========================================
 // メインメニュー
 // ========================================
@@ -369,6 +922,7 @@ function showMenuPage() {
     { title:"連絡・交流履歴", description:"これまでの連絡や交流の記録を確認", action:showAllHistory }
   ];
   if (isAdmin) items.push({ title:"メンバー管理", description:"利用メンバーの承認・権限を管理", action:showMembers });
+  if (isAdmin) items.push({ title:"PDF資料を一括取り込み", description:"交流チーム一覧PDFの50チームを登録", action:showPdfImportPage });
 
   items.forEach(item => {
     const card = document.createElement("button");
@@ -633,7 +1187,7 @@ async function showTeamDetail(teamId) {
     const groups = [
       { title:"基本情報", keys:[["地区・活動地域","area"],["カテゴリー","category"]] },
       { title:"担当者", keys:[["代表者名","representativeName"],["コーチ名","coachName"],["連絡担当者名","contactName"]] },
-      { title:"連絡先", keys:[["電話番号","phone"],["メールアドレス","email"],["LINE表示名","lineName"],["LINE ID","lineId"],["LINE連絡先URL","lineUrl"]] },
+      { title:"連絡先", keys:[["電話番号","phone"],["メールアドレス","email"],["LINE表示名","lineName"],["LINE ID","lineId"],["LINE連絡先URL","lineUrl"],["連絡可能な方法（資料記載）","contactMethods"]] },
       { title:"SNS・ホームページ", keys:[["Instagramアカウント","instagramAccount"],["Instagram URL","instagramUrl"],["ホームページ","website"]] },
       { title:"備考・引き継ぎ", keys:[["備考","notes"],["引き継ぎメモ","handoverNotes"]] }
     ];
