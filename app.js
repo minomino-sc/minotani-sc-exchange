@@ -1307,6 +1307,9 @@ async function showTeamDetail(teamId) {
             "LINE連絡先URLが未登録のため、LINE IDをコピーして検索してください。"
           );
         }
+
+        // 連絡先ボタンを画面に表示
+        section.appendChild(links);
       
       }
       if (group.title === "SNS・ホームページ") {
