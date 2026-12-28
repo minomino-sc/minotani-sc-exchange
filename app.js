@@ -116,23 +116,41 @@ style.textContent = `
   .team-mobile-row:last-child { border-bottom:0; }
   .team-mobile-name { border:0; padding:0; background:none; color:${GREEN}; font-weight:700; font-size:16px; text-align:left; cursor:pointer; }
   .team-mobile-meta { color:#555; font-size:12px; line-height:1.7; margin:5px 0 7px; overflow-wrap:anywhere; }
-  .contact-links { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:8px 0; }
+  .contact-links {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:stretch;
+    gap:7px;
+    margin:8px 0;
+  }
+
   .contact-link,
   .contact-links .action-button {
     display:inline-flex;
     align-items:center;
     justify-content:center;
     box-sizing:border-box;
-    min-height:36px;
+    min-height:40px;
     line-height:1.2;
     vertical-align:middle;
     margin:0;
-    padding:7px 10px;
+    padding:8px 12px;
     font-size:13px;
-    border-radius:4px;
+    border-radius:5px;
+    white-space:normal;
   }
-  .contact-link { border:1px solid #cbd5ce; color:${GREEN}; text-decoration:none; }
-  .contact-link:active { background:#edf5ef; }
+
+  .contact-link {
+    border:1px solid #cbd5ce;
+    color:${GREEN};
+    text-decoration:none;
+    background:#fff;
+  }
+
+  .contact-link:active {
+    background:#edf5ef;
+  }
+
   .audit-info { color:#777; font-size:11px; line-height:1.7; margin-top:8px; }
   .empty-note { color:#666; font-size:13px; padding:12px 0; }
   @media(max-width:700px) {
@@ -1211,23 +1229,82 @@ async function showTeamDetail(teamId) {
       if (group.title === "連絡先") {
         const links = document.createElement("div");
         links.className = "contact-links";
-        if (team.phone) addContactLink(links, "電話する", "tel:" + String(team.phone).replace(/[^0-9+*#,;]/g, ""));
-        if (team.email) addContactLink(links, "メールする", "mailto:" + encodeURIComponent(team.email.trim()));
-        const lineUrl = safeWebUrl(team.lineUrl);
-        if (lineUrl) addContactLink(links, "LINEを開く", lineUrl);
-        if (team.lineId) {
-          const copyLine = button("LINE IDをコピー", "gray", async () => {
-            try {
-              await navigator.clipboard.writeText(team.lineId);
-              alert("LINE IDをコピーしました。");
-            } catch {
-              window.prompt("LINE IDをコピーしてください。", team.lineId);
+
+        // 電話
+        if (team.phone) {
+          addContactLink(
+            links,
+            "電話する",
+            "tel:" + String(team.phone).replace(/[^0-9+*#,;]/g, "")
+          );
+        }
+
+        // メール
+        if (team.email) {
+          const email = String(team.email).trim();
+
+          // 利用者の端末に設定されているメールアプリを開く
+          addContactLink(
+            links,
+            "メールアプリで開く",
+            "mailto:" + email
+          );
+
+          // メールアドレスをコピー
+          const copyEmail = button(
+            "メールアドレスをコピー",
+            "gray",
+            async () => {
+              try {
+                await navigator.clipboard.writeText(email);
+                alert("メールアドレスをコピーしました。");
+              } catch {
+                window.prompt(
+                  "メールアドレスをコピーしてください。",
+                  email
+                );
+              }
             }
-          });
+          );
+
+          links.appendChild(copyEmail);
+        }
+
+        // LINE
+        const lineUrl = safeWebUrl(team.lineUrl);
+
+        if (lineUrl) {
+          addContactLink(links, "LINEを開く", lineUrl);
+        }
+
+        if (team.lineId) {
+          const copyLine = button(
+            "LINE IDをコピー",
+            "gray",
+            async () => {
+              try {
+                await navigator.clipboard.writeText(team.lineId);
+                alert("LINE IDをコピーしました。");
+              } catch {
+                window.prompt(
+                  "LINE IDをコピーしてください。",
+                  team.lineId
+                );
+              }
+            }
+          );
+
           links.appendChild(copyLine);
         }
-        section.appendChild(links);
-        if (team.lineId && !lineUrl) addDetailLine(section, "LINEについて", "LINE連絡先URLが未登録のため、LINE IDをコピーして検索してください。");
+
+        if (team.lineId && !lineUrl) {
+          addDetailLine(
+            section,
+            "LINEについて",
+            "LINE連絡先URLが未登録のため、LINE IDをコピーして検索してください。"
+          );
+        }
+      
       }
       if (group.title === "SNS・ホームページ") {
         const links = document.createElement("div");
