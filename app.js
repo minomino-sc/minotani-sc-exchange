@@ -954,7 +954,6 @@ function showMenuPage() {
     { title:"連絡・交流履歴", description:"これまでの連絡や交流の記録を確認", action:showAllHistory }
   ];
   if (isAdmin) items.push({ title:"メンバー管理", description:"利用メンバーの承認・権限を管理", action:showMembers });
-  if (isAdmin) items.push({ title:"PDF資料を一括取り込み", description:"交流チーム一覧PDFの50チームを登録", action:showPdfImportPage });
 
   items.forEach(item => {
     const card = document.createElement("button");
