@@ -116,8 +116,22 @@ style.textContent = `
   .team-mobile-row:last-child { border-bottom:0; }
   .team-mobile-name { border:0; padding:0; background:none; color:${GREEN}; font-weight:700; font-size:16px; text-align:left; cursor:pointer; }
   .team-mobile-meta { color:#555; font-size:12px; line-height:1.7; margin:5px 0 7px; overflow-wrap:anywhere; }
-  .contact-links { display:flex; flex-wrap:wrap; gap:7px; margin:8px 0; }
-  .contact-link { display:inline-block; border:1px solid #cbd5ce; border-radius:4px; padding:7px 10px; color:${GREEN}; text-decoration:none; font-size:13px; }
+  .contact-links { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:8px 0; }
+  .contact-link,
+  .contact-links .action-button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    box-sizing:border-box;
+    min-height:36px;
+    line-height:1.2;
+    vertical-align:middle;
+    margin:0;
+    padding:7px 10px;
+    font-size:13px;
+    border-radius:4px;
+  }
+  .contact-link { border:1px solid #cbd5ce; color:${GREEN}; text-decoration:none; }
   .contact-link:active { background:#edf5ef; }
   .audit-info { color:#777; font-size:11px; line-height:1.7; margin-top:8px; }
   .empty-note { color:#666; font-size:13px; padding:12px 0; }
